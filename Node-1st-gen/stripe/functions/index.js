@@ -16,22 +16,23 @@
 'use strict';
 
 const functions = require('firebase-functions/v1');
-const {onInit} = require('firebase-functions/v1/init');
+const {onInit} = require('firebase-functions/v1');
 const {defineSecret} = require('firebase-functions/params');
-const admin = require('firebase-admin');
-admin.initializeApp();
+const { initializeApp } = require('firebase-admin/app');
+const { getFirestore } = require('firebase-admin/firestore');
+initializeApp();
 const { Logging } = require('@google-cloud/logging');
 const logging = new Logging({
   projectId: process.env.GCLOUD_PROJECT,
 });
 
-const { Stripe } = require('stripe');
+const Stripe = require('stripe');
 const stripeSecret = defineSecret('STRIPE_SECRET');
 
 let stripe;
 onInit(() => {
   stripe = new Stripe(stripeSecret.value(), {
-    apiVersion: '2020-08-27',
+    apiVersion: '2026-08-26.dahlia',
   });
 });
 
@@ -45,7 +46,7 @@ exports.createStripeCustomer = functions.runWith({secrets: [stripeSecret]}).auth
   const intent = await stripe.setupIntents.create({
     customer: customer.id,
   });
-  await admin.firestore().collection('stripe_customers').doc(user.uid).set({
+  await getFirestore().collection('stripe_customers').doc(user.uid).set({
     customer_id: customer.id,
     setup_secret: intent.client_secret,
   });
@@ -65,9 +66,11 @@ exports.addPaymentMethodDetails = functions.runWith({secrets: [stripeSecret]}).f
         paymentMethodId
       );
       await snap.ref.set(paymentMethod);
+      // Look up the Stripe customer id.
+      const customer = (await snap.ref.parent.parent.get()).data().customer_id;
       // Create a new SetupIntent so the customer can add a new method next time.
       const intent = await stripe.setupIntents.create({
-        customer: `${paymentMethod.customer}`,
+        customer,
       });
       await snap.ref.parent.parent.set(
         {
@@ -147,11 +150,11 @@ exports.confirmStripePayment = functions.runWith({secrets: [stripeSecret]}).fire
  * When a user deletes their account, clean up after them
  */
 exports.cleanupUser = functions.runWith({secrets: [stripeSecret]}).auth.user().onDelete(async (user) => {
-  const dbRef = admin.firestore().collection('stripe_customers');
+  const dbRef = getFirestore().collection('stripe_customers');
   const customer = (await dbRef.doc(user.uid).get()).data();
   await stripe.customers.del(customer.customer_id);
   // Delete the customers payments & payment methods in firestore.
-  const batch = admin.firestore().batch();
+  const batch = getFirestore().batch();
   const paymetsMethodsSnapshot = await dbRef
     .doc(user.uid)
     .collection('payment_methods')
@@ -184,11 +187,15 @@ function reportError(err, context = {}) {
   const logName = 'errors';
   const log = logging.log(logName);
 
+  // The name of the function, as set by the Cloud Functions runtime.
+  // https://cloud.google.com/functions/docs/configuring/env-var#newer_runtimes
+  const functionName = process.env.K_SERVICE;
+
   // https://cloud.google.com/logging/docs/api/ref_v2beta1/rest/v2beta1/MonitoredResource
   const metadata = {
     resource: {
       type: 'cloud_function',
-      labels: { function_name: process.env.FUNCTION_NAME },
+      labels: { function_name: functionName },
     },
   };
 
@@ -196,7 +203,7 @@ function reportError(err, context = {}) {
   const errorEvent = {
     message: err.stack,
     serviceContext: {
-      service: process.env.FUNCTION_NAME,
+      service: functionName,
       resourceType: 'cloud_function',
     },
     context: context,
@@ -208,7 +215,7 @@ function reportError(err, context = {}) {
       if (error) {
         return reject(error);
       }
-      return resolve();
+      return resolve(undefined);
     });
   });
 }

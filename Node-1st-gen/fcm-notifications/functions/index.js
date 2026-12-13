@@ -16,8 +16,11 @@
 'use strict';
 
 const functions = require('firebase-functions/v1');
-const admin = require('firebase-admin');
-admin.initializeApp();
+const { initializeApp } = require('firebase-admin/app');
+const { getAuth } = require('firebase-admin/auth');
+const { getDatabase } = require('firebase-admin/database');
+const { getMessaging } = require('firebase-admin/messaging');
+initializeApp();
 
 /**
  * Triggers when a user gets a new follower and sends a notification.
@@ -46,11 +49,11 @@ exports.sendFollowerNotification = functions.database.ref('/followers/{followedU
       );
 
       // Get the list of device notification tokens.
-      const getDeviceTokensPromise = admin.database()
+      const getDeviceTokensPromise = getDatabase()
           .ref(`/users/${followedUid}/notificationTokens`).once('value');
 
       // Get the follower profile.
-      const getFollowerProfilePromise = admin.auth().getUser(followerUid);
+      const getFollowerProfilePromise = getAuth().getUser(followerUid);
 
       // The snapshot to the user's tokens.
       let tokensSnapshot;
@@ -75,20 +78,26 @@ exports.sendFollowerNotification = functions.database.ref('/followers/{followedU
       );
       functions.logger.log('Fetched follower profile', follower);
 
-      // Notification details.
-      const payload = {
+      // Notification details. The common `notification` object only takes
+      // `title`, `body`, and `image`. Fields for one platform, such as the
+      // icon for the web client, go under that platform's key.
+      const message = {
         notification: {
           title: 'You have a new follower!',
           body: `${follower.displayName} is now following you.`,
-          icon: follower.photoURL
-        }
+        },
+        webpush: {
+          notification: {
+            icon: follower.photoURL,
+          },
+        },
       };
 
       // Listing all tokens as an array.
       tokens = Object.keys(tokensSnapshot.val());
       // Send notifications to all tokens.
-      const {responses} = await admin.messaging().sendEachForMulticast({
-        notification: payload.notification,
+      const {responses} = await getMessaging().sendEachForMulticast({
+        ...message,
         tokens,
       });
       // For each message check if there was an error.

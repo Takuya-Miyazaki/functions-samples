@@ -18,10 +18,11 @@
 // Sample trigger function that copies new Firebase data to a Google Sheet
 
 const functions = require('firebase-functions/v1');
-const {onInit} = require('firebase-functions/v1/init');
+const {onInit} = require('firebase-functions/v1');
 const {defineString, defineSecret} = require('firebase-functions/params');
-const admin = require('firebase-admin');
-admin.initializeApp();
+const { initializeApp } = require('firebase-admin/app');
+const { getDatabase } = require('firebase-admin/database');
+initializeApp();
 const {OAuth2Client} = require('google-auth-library');
 const {google} = require('googleapis');
 
@@ -70,7 +71,7 @@ exports.oauthcallback = functions.runWith({secrets: [googleApiClientId, googleAp
   try {
     const { tokens } = await functionsOauthClient.getToken(code);
     // Now tokens contains an access_token and an optional refresh_token. Save them.
-    await admin.database().ref(DB_TOKEN_PATH).set(tokens);
+    await getDatabase().ref(DB_TOKEN_PATH).set(tokens);
     res.status(200).send('App successfully configured with new Credentials. '
         + 'You can now close this page.');
   } catch (error) {
@@ -110,7 +111,7 @@ function appendPromise(requestWithoutAuth) {
         }
         return resolve(response.data);
       });
-    });
+    }).catch(reject);
   });
 }
 
@@ -120,8 +121,12 @@ async function getAuthorizedClient() {
     functionsOauthClient.setCredentials(oauthTokens);
     return functionsOauthClient;
   }
-  const snapshot = await admin.database().ref(DB_TOKEN_PATH).once('value');
+  const snapshot = await getDatabase().ref(DB_TOKEN_PATH).once('value');
   oauthTokens = snapshot.val();
+  if (!oauthTokens) {
+    throw new Error(`No OAuth tokens found at ${DB_TOKEN_PATH}. ` +
+        'Visit the URL of the authgoogleapi function to grant access to your Google Sheet first.');
+  }
   functionsOauthClient.setCredentials(oauthTokens);
   return functionsOauthClient;
 }
@@ -132,7 +137,7 @@ exports.testsheetwrite = functions.https.onRequest(async (req, res) => {
   const random2 = Math.floor(Math.random() * 100);
   const random3 = Math.floor(Math.random() * 100);
   const ID = new Date().getUTCMilliseconds();
-  await admin.database().ref(`${watchedpathsDataPath.value()}/${ID}`).set({
+  await getDatabase().ref(`${watchedpathsDataPath.value()}/${ID}`).set({
     firstColumn: random1,
     secondColumn: random2,
     thirdColumn: random3,

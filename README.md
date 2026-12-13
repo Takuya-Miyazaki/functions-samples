@@ -4,11 +4,9 @@ This repository contains a collection of samples showcasing some typical uses of
 
 Samples are available for **Node** (1st and 2nd gen) and **Python** (2nd gen).
 
-> Note: Python support in Cloud Functions for Firebase is a public preview. This means that the functionality might change in backward-incompatible ways. A preview release is not subject to any SLA or deprecation policy and may receive limited or no support.
-
 ### What's Cloud Functions for Firebase?
 
-Cloud Functions is a hosted, private, and scalable Node.js environment where you can run JavaScript or Python code. [Cloud Functions for Firebase](https://firebase.google.com/features/functions) integrates the Firebase platform by letting you write code that responds to events and invokes functionality exposed by other Firebase features.
+Cloud Functions is a hosted, private, and scalable environment where you can run JavaScript or Python code. [Cloud Functions for Firebase](https://firebase.google.com/features/functions) integrates the Firebase platform by letting you write code that responds to events and invokes functionality exposed by other Firebase features.
 
 ## Prerequisites
 
@@ -67,15 +65,14 @@ This quickstart demonstrates using **Cloud Functions** with an HTTPS trigger tha
 ### Cloud Storage trigger quickstart: Thumbnail generator
 
 - [Node 2nd gen](/Node/quickstarts/thumbnails/)
-- [Python](/Python/quickstarts/thumbnails/)
+- [Python](/Python/thumbnails/)
 - [Node 1st gen](/Node-1st-gen/quickstarts/thumbnails/)
 
 This quickstart sample demonstrates using **Cloud Functions** triggered by **Firebase Storage events**. The function generates a thumbnail of uploaded images.
 
 ### Auth trigger quickstart: Welcome Email
 
-> Auth user create and delete triggers aren't yet supported by 2nd gen functions
-
+- [Node 2nd gen](/Node/quickstarts/email-users/)
 - [Node 1st gen](/Node-1st-gen/quickstarts/email-users/)
 
 This quickstart sample demonstrates using **Cloud Functions** triggered by **Firebase Auth events**. The function sends a Welcome Email when user accounts are created (or when users sign-in using an Identity Provider for the first time) and sends a Goodbye Email when user accounts are deleted.
@@ -99,7 +96,13 @@ This quickstart sample demonstrates using **Cloud Functions** triggered by **Pub
 ### Test Lab trigger quickstart: Log when a matrix completes
 
 - [Node 2nd gen](/Node/quickstarts/testlab-matrix-completed/)
-- [Python](/Python/quickstarts/testlab-matrix-completed)
+
+### Test Lab trigger: Send test results to Slack
+
+- [Node 2nd gen](/Node/testlab-to-slack/)
+- [Python](/Python/testlab-to-slack/)
+
+Trigger a function on test completion, retrieve the test matrix data from the CloudEvent object, and send the corresponding test results to a Slack channel.
 
 ### Firebase Alerts trigger quickstart: Send crash reports to Discord
 
@@ -219,13 +222,6 @@ Uses a Realtime Database trigger.
 This sample demonstrates how to send a Firebase Cloud Messaging (FCM) notification from a Realtime Database triggered Function when users get new followers. The sample also features a Web UI to experience the FCM notification.
 Uses a Realtime Database trigger.
 
-### Google Assistant says ordinal of given number
-
-- [Node (1st gen)](/Node-1st-gen/assistant-say-number)
-
-This sample shows how to create an action for the Google Home/Assistant using the Actions SDK hosted on Cloud Functions. The sample action asks users to say a number and reads out the ordinal of that number.
-Uses an HTTP trigger.
-
 ### Authenticated JSON API
 
 - [Node (1st gen)](/Node-1st-gen/authenticated-json-api)
@@ -244,7 +240,7 @@ Uses an HTTP trigger.
 
 ### Authorize with 3rd-party authentication providers
 
-[Okta](/Node-1st-gen/okta-auth), [LinkedIn](/Node-1st-gen/linkedin-auth), [Spotify](/Node-1st-gen/spotify-auth), [Instagram](/Node-1st-gen/instagram-auth), or [Basic Auth](/Node-1st-gen/username-password-auth)
+[Okta](/Node-1st-gen/okta-auth), [LinkedIn](/Node-1st-gen/linkedin-auth), [Spotify](/Node-1st-gen/spotify-auth), or [Basic Auth](/Node-1st-gen/username-password-auth)
 
 Demonstrates how to authorize with a 3rd party sign-in mechanism, create a Firebase custom auth token, update the user's profile and authorize Firebase.
 Uses an HTTP trigger.
@@ -255,9 +251,9 @@ Uses an HTTP trigger.
 
 Demonstrates how to automatically post GitHub commits to a Slack channel using an HTTPS triggered Function.
 
-### Create and charge customers with [Stripe](/Node-1st-gen/stripe) or [Paypal](/Node-1st-gen/paypal)
+### Create and charge customers with [Stripe](/Node-1st-gen/stripe)
 
-Demonstrates hows to integrate Firebase Auth and the Realtime database with Stripe via the Stripe Node.js library and shows how to create HTTP endpoints to charge customers via Paypal.
+Demonstrates how to integrate Firebase Auth and Cloud Firestore with Stripe via the Stripe Node.js library.
 
 ### Text moderation
 
@@ -294,12 +290,7 @@ Uses a Realtime Database or Firestore trigger.
 
 ### User data cleanup
 
-- [Node (1st gen)](/Node-1st-gen/user-data-cleanup)
-
-Deletes all associated user data in the Realtime database when a user deletes his Firebase account.
-Uses an Auth trigger.
-**This code has moved to its own repo at
-https://github.com/firebase/user-data-protection**
+This sample moved to [FirebaseExtended/user-data-protection](https://github.com/FirebaseExtended/user-data-protection), which is kept for reference and no longer maintained. To delete a user's data when they delete their account, use the [Delete User Data extension](https://extensions.dev/extensions/firebase/delete-user-data).
 
 ### Export your data to a Google Spreadsheet
 
@@ -383,7 +374,7 @@ We'd love that you contribute to the project. Before doing so please read our [C
 
 ## License
 
-© Google, 2015-2023. Licensed under an [Apache-2](LICENSE) license.
+© Google, 2015-2026. Licensed under an [Apache-2](LICENSE) license.
 
 ## Build Status
 

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 const functions = require('firebase-functions/v1');
-const {onInit} = require('firebase-functions/v1/init');
+const {onInit} = require('firebase-functions/v1');
 const {defineSecret} = require('firebase-functions/params');
 
 // [START init_typesense]
@@ -31,7 +31,7 @@ onInit(() => {
   client = new Typesense.Client({
     'nodes': [{
       'host': 'xxx.a1.typesense.net', // where xxx is the ClusterID of your Typesense Cloud cluster
-      'port': '443',
+      'port': 443,
       'protocol': 'https'
     }],
     'apiKey': typesenseAdminApiKey.value(),

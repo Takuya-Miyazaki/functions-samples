@@ -17,14 +17,15 @@
 
 // Firebase setup
 const functions = require('firebase-functions/v1');
-const admin = require('firebase-admin');
-admin.initializeApp();
+const { initializeApp } = require('firebase-admin/app');
+const { getStorage } = require('firebase-admin/storage');
+initializeApp();
 
 // Node.js core modules
 const fs = require('fs');
 const mkdirp = fs.promises.mkdir;
 const {promisify} = require('util');
-const exec = promisify(require('child_process').exec);
+const execFile = promisify(require('child_process').execFile);
 const path = require('path');
 const os = require('os');
 
@@ -76,7 +77,7 @@ exports.blurOffensiveImages = functions.storage.object().onFinalize(async (objec
 async function blurImage(filePath, bucketName, metadata) {
   const tempLocalFile = path.join(os.tmpdir(), filePath);
   const tempLocalDir = path.dirname(tempLocalFile);
-  const bucket = admin.storage().bucket(bucketName);
+  const bucket = getStorage().bucket(bucketName);
 
   // Create the temp directory where the storage file will be downloaded.
   await mkdirp(tempLocalDir, { recursive: true });
@@ -87,7 +88,7 @@ async function blurImage(filePath, bucketName, metadata) {
   functions.logger.log('The file has been downloaded to', tempLocalFile);
 
   // Blur the image using ImageMagick.
-  await exec(`convert "${tempLocalFile}" -channel RGBA -blur 0x8 "${tempLocalFile}"`);
+  await execFile('convert', [tempLocalFile, '-channel', 'RGBA', '-blur', '0x8', tempLocalFile]);
   functions.logger.log('Blurred image created at', tempLocalFile);
 
   // Uploading the Blurred image.

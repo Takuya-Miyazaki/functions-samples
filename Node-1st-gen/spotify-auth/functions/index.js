@@ -16,17 +16,19 @@
 'use strict';
 
 const functions = require('firebase-functions/v1');
-const {onInit} = require('firebase-functions/v1/init');
+const {onInit} = require('firebase-functions/v1');
 const {defineSecret} = require('firebase-functions/params');
 const cookieParser = require('cookie-parser');
 const crypto = require('node:crypto');
 
 // Firebase Setup
-const admin = require('firebase-admin');
+const { initializeApp, cert } = require('firebase-admin/app');
+const { getDatabase } = require('firebase-admin/database');
+const { getAuth } = require('firebase-admin/auth');
 // @ts-ignore
 const serviceAccount = require('./service-account.json');
-admin.initializeApp({
-  credential: admin.credential.cert(serviceAccount),
+initializeApp({
+  credential: cert(serviceAccount),
   databaseURL: `https://${process.env.GCLOUD_PROJECT}.firebaseio.com`,
 });
 
@@ -50,14 +52,16 @@ onInit(() => {
 const OAUTH_SCOPES = ['user-read-email'];
 
 /**
- * Redirects the User to the Spotify authentication consent screen. Also the 'state' cookie is set for later state
- * verification.
+ * Redirects the User to the Spotify authentication consent screen. Also the '__session' cookie is set to the state
+ * value for later state verification.
  */
 exports.redirect = functions.runWith({secrets: [spotifyClientId, spotifyClientSecret]}).https.onRequest((req, res) => {
   cookieParser()(req, res, () => {
-    const state = req.cookies.state || crypto.randomBytes(20).toString('hex');
+    const state = req.cookies.__session || crypto.randomBytes(20).toString('hex');
     functions.logger.log('Setting verification state:', state);
-    res.cookie('state', state.toString(), {maxAge: 3600000, secure: true, httpOnly: true});
+    // Firebase Hosting only forwards the `__session` cookie to functions, so the state must be stored there.
+    // See https://firebase.google.com/docs/hosting/manage-cache#using_cookies
+    res.cookie('__session', state.toString(), {maxAge: 3600000, secure: true, httpOnly: true});
     const authorizeURL = Spotify.createAuthorizeURL(OAUTH_SCOPES, state.toString());
     res.redirect(authorizeURL);
   });
@@ -65,18 +69,18 @@ exports.redirect = functions.runWith({secrets: [spotifyClientId, spotifyClientSe
 
 /**
  * Exchanges a given Spotify auth code passed in the 'code' URL query parameter for a Firebase auth token.
- * The request also needs to specify a 'state' query parameter which will be checked against the 'state' cookie.
+ * The request also needs to specify a 'state' query parameter which will be checked against the '__session' cookie.
  * The Firebase custom auth token is sent back in a JSONP callback function with function name defined by the
  * 'callback' query parameter.
  */
 exports.token = functions.runWith({secrets: [spotifyClientId, spotifyClientSecret]}).https.onRequest((req, res) => {
   try {
     cookieParser()(req, res, () => {
-      functions.logger.log('Received verification state:', req.cookies.state);
+      functions.logger.log('Received verification state:', req.cookies.__session);
       functions.logger.log('Received state:', req.query.state);
-      if (!req.cookies.state) {
+      if (!req.cookies.__session) {
         throw new Error('State cookie not set or expired. Maybe you took too long to authorize. Please try again.');
-      } else if (req.cookies.state !== req.query.state) {
+      } else if (req.cookies.__session !== req.query.state) {
         throw new Error('State validation failed');
       }
       functions.logger.log('Received auth code:', req.query.code);
@@ -130,23 +134,23 @@ async function createFirebaseAccount(spotifyID, displayName, photoURL, email, ac
   const uid = `spotify:${spotifyID}`;
 
   // Save the access token to the Firebase Realtime Database.
-  const databaseTask = admin.database().ref(`/spotifyAccessToken/${uid}`).set(accessToken);
+  const databaseTask = getDatabase().ref(`/spotifyAccessToken/${uid}`).set(accessToken);
 
   // Create or update the user account.
-  const userCreationTask = admin.auth().updateUser(uid, {
+  const userCreationTask = getAuth().updateUser(uid, {
     displayName: displayName,
     photoURL: photoURL,
     email: email,
-    emailVerified: true,
+    emailVerified: false,
   }).catch((error) => {
     // If user does not exists we create it.
     if (error.code === 'auth/user-not-found') {
-      return admin.auth().createUser({
+      return getAuth().createUser({
         uid: uid,
         displayName: displayName,
         photoURL: photoURL,
         email: email,
-        emailVerified: true,
+        emailVerified: false,
       });
     }
     throw error;
@@ -155,7 +159,7 @@ async function createFirebaseAccount(spotifyID, displayName, photoURL, email, ac
   // Wait for all async tasks to complete, then generate and return a custom auth token.
   await Promise.all([userCreationTask, databaseTask]);
   // Create a Firebase custom auth token.
-  const token = await admin.auth().createCustomToken(uid);
+  const token = await getAuth().createCustomToken(uid);
   functions.logger.log(
     'Created Custom token for UID "',
     uid,

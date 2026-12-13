@@ -14,11 +14,12 @@
  * limitations under the License.
  */
 
-const {functions} = require("firebase-functions/v1");
-const {admin} = require("firebase-admin");
+const functions = require("firebase-functions/v1");
+const { initializeApp } = require("firebase-admin/app");
+const { getFirestore } = require("firebase-admin/firestore");
 
-admin.initializeApp();
-const db = admin.firestore();
+initializeApp();
+const db = getFirestore();
 
 // [START v1ValidateNewUser]
 // [START v1beforeCreateFunctionTrigger]
@@ -73,4 +74,4 @@ exports.checkForBan = functions.auth
       }
     // [END v1bannedHttpsError]
     });
-// [START v1CheckForBan]
+// [END v1CheckForBan]

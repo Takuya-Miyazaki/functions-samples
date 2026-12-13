@@ -15,20 +15,28 @@
  */
 
 const {onCall} = require("firebase-functions/https");
+const {requiresRole, requiresAPI} = require("firebase-functions");
 const logger = require("firebase-functions/logger");
 const {initializeApp} = require("firebase-admin/app");
 const {getFirestore} = require("firebase-admin/firestore");
 const opentelemetry = require("@opentelemetry/api");
 const {Timer} = require("./timer");
 
+requiresRole("roles/cloudtrace.agent");
+requiresAPI(
+    "cloudtrace.googleapis.com",
+    "Needed to export OpenTelemetry traces to Google Cloud Trace",
+);
+
 initializeApp();
 const db = getFirestore();
 
 /**
  * Divide an array into chunks of `chunkSize`
- * @param {any[]} arr
- * @param {Number} chunkSize
- * @return {Array<Array<any>>}
+ * @template T
+ * @param {T[]} arr
+ * @param {number} chunkSize
+ * @return {T[][]}
  */
 function sliceIntoChunks(arr, chunkSize) {
   const res = [];
